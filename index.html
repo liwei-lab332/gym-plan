@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>公共健身房健身規劃書（Rev 2）</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Noto Sans TC 與 Inter 字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        ocean: {
+                            800: '#1e3a4c',
+                            900: '#0f2534',
+                        },
+                        mint: {
+                            50: '#eefbf6',
+                            100: '#d5f5e8',
+                            500: '#10b981',
+                            600: '#059669',
+                        },
+                        lake: {
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 自訂捲軸與列印樣式 */
+        body {
+            background-color: #f4f7f9;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .animate-pulse-soft {
+            animation: pulse-soft 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .tab-panel {
+                display: block !important;
+                margin-bottom: 2rem;
+                break-inside: avoid;
+            }
+            .accordion-content {
+                display: block !important;
+            }
+            body {
+                background-color: #ffffff;
+            }
+            .card-shadow {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased pb-28">
+
+    <!-- 頂部通知提示 (Toast) -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden transition-all duration-300 no-print">
+        <div class="bg-ocean-900 text-white px-5 py-3 rounded-full shadow-xl flex items-center gap-2 text-sm font-medium">
+            <svg class="w-4 h-4 text-mint-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span id="toast-msg">已複製到剪貼簿</span>
+        </div>
+    </div>
+
+    <!-- 頁首區塊 -->
+    <header class="bg-gradient-to-br from-ocean-900 via-ocean-800 to-slate-800 text-white pt-6 pb-8 px-4 sm:px-6 shadow-md">
+        <div class="max-w-4xl mx-auto">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-mint-100 text-xs font-medium mb-3 backdrop-blur-sm">
+                        <span class="w-2 h-2 rounded-full bg-mint-500"></span>
+                        每週 3 次均衡課表・免破圖離線分享版
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-black tracking-tight">公共健身房健身規劃書 <span class="text-mint-500 font-bold text-xl sm:text-2xl">Rev 2</span></h1>
+                    <p class="text-slate-300 text-sm mt-2 leading-relaxed max-w-2xl">
+                        一週 2 次健身房晚間訓練（週二、週四）＋ 1 次週末戶外晨跑（共 3 次），每次訓練之間皆至少間隔 1 個完整休息日。自備：瑜珈墊、彈力帶（目前跑步機故障）。
+                    </p>
+                </div>
+
+                <!-- 分享與列印按鈕群組 -->
+                <div class="flex flex-wrap items-center gap-2 no-print shrink-0">
+                    <button onclick="copySummary()" class="inline-flex items-center gap-1.5 bg-mint-600 hover:bg-mint-500 active:scale-95 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+                        </svg>
+                        複製課表分享
+                    </button>
+                    <button onclick="window.print()" class="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 active:scale-95 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl backdrop-blur-sm transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                        </svg>
+                        列印 / 存 PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- 本週總進度條 -->
+            <div class="mt-6 bg-white/10 rounded-2xl p-4 backdrop-blur-sm no-print">
+                <div class="flex items-center justify-between text-xs sm:text-sm mb-2">
+                    <span class="font-medium text-slate-100 flex items-center gap-2">
+                        本週訓練總進度
+                        <span id="overall-percent" class="text-mint-100 font-bold">0%</span>
+                    </span>
+                    <div class="flex items-center gap-3">
+                        <span id="overall-count" class="text-slate-300 text-xs">已完成 0 / 0 項</span>
+                        <button onclick="confirmReset()" class="text-xs text-slate-300 hover:text-white underline decoration-slate-400 underline-offset-2 transition">
+                            重置本週勾選
+                        </button>
+                    </div>
+                </div>
+                <div class="w-full h-2.5 bg-slate-900/50 rounded-full overflow-hidden">
+                    <div id="overall-bar" class="h-full bg-gradient-to-r from-mint-500 to-lake-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 頂部分頁切換列 -->
+    <nav class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm no-print">
+        <div class="max-w-4xl mx-auto px-2 sm:px-6 flex overflow-x-auto no-scrollbar py-2 gap-1.5 sm:gap-2">
+            <button data-tab="tue" onclick="switchTab('tue')" class="tab-btn flex-1 min-w-[115px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex flex-col items-center justify-center bg-ocean-900 text-white shadow-sm">
+                <span>週二晚：穩態與推拉</span>
+                <span class="text-[11px] font-normal opacity-80 mt-0.5" id="badge-tue">0% 完成</span>
+            </button>
+            <button data-tab="thu" onclick="switchTab('thu')" class="tab-btn flex-1 min-w-[115px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex flex-col items-center justify-center bg-slate-100 text-slate-600 hover:bg-slate-200">
+                <span>週四晚：間歇與臀腿</span>
+                <span class="text-[11px] font-normal opacity-80 mt-0.5" id="badge-thu">0% 完成</span>
+            </button>
+            <button data-tab="wknd" onclick="switchTab('wknd')" class="tab-btn flex-1 min-w-[115px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex flex-col items-center justify-center bg-slate-100 text-slate-600 hover:bg-slate-200">
+                <span>週末晨：戶外慢跑</span>
+                <span class="text-[11px] font-normal opacity-80 mt-0.5" id="badge-wknd">0% 完成</span>
+            </button>
+            <button data-tab="overview" onclick="switchTab('overview')" class="tab-btn flex-1 min-w-[110px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex flex-col items-center justify-center bg-slate-100 text-slate-600 hover:bg-slate-200">
+                <span>總覽與原則</span>
+                <span class="text-[11px] font-normal opacity-80 mt-0.5">課表與補給</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 主內容區 -->
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 mt-6">
+        <!-- 動態生成的分頁內容會掛載於此 -->
+        <div id="tab-tue" class="tab-panel space-y-5"></div>
+        <div id="tab-thu" class="tab-panel hidden space-y-5"></div>
+        <div id="tab-wknd" class="tab-panel hidden space-y-5"></div>
+        
+        <!-- 分頁 4：總覽與原則 -->
+        <div id="tab-overview" class="tab-panel hidden space-y-6">
+            <!-- 一週節奏表 -->
+            <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 card-shadow">
+                <div class="flex items-center gap-2.5 mb-4">
+                    <div class="w-8 h-8 rounded-lg bg-mint-50 text-mint-600 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <h2 class="text-lg font-bold text-ocean-900">一週課表節奏與器材分工</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase bg-slate-50/70">
+                                <th class="py-3 px-3 rounded-tl-lg font-semibold w-28">時段</th>
+                                <th class="py-3 px-3 font-semibold">建議配置</th>
+                                <th class="py-3 px-3 rounded-tr-lg font-semibold text-right w-28">預計時間</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr>
+                                <td class="py-3 px-3 font-medium text-slate-500">週一</td>
+                                <td class="py-3 px-3 text-slate-600">完全休息日（日常活動／輕鬆散步）</td>
+                                <td class="py-3 px-3 text-right text-slate-400">恢復</td>
+                            </tr>
+                            <tr class="bg-mint-50/40">
+                                <td class="py-3 px-3 font-bold text-ocean-900">週二 晚</td>
+                                <td class="py-3 px-3 text-slate-700">熱身／健身腳踏車輕踩 5 分 ＋ 划船機（20 分）＋ 伏地挺身與彈力帶俯身划船（13 分）＋ 伸展 5 分</td>
+                                <td class="py-3 px-3 text-right font-semibold text-mint-600">約 43 分鐘</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-3 font-medium text-slate-500">週三</td>
+                                <td class="py-3 px-3 text-slate-600">完全休息日（消除連練疲勞，讓肩背與心肺恢復）</td>
+                                <td class="py-3 px-3 text-right text-slate-400">恢復</td>
+                            </tr>
+                            <tr class="bg-sky-50/40">
+                                <td class="py-3 px-3 font-bold text-ocean-900">週四 晚</td>
+                                <td class="py-3 px-3 text-slate-700">動態熱身 5 分 ＋ 風阻健身車間歇（12 分）＋ 橢圓機排酸降溫（8 分）＋ 單腿臀橋與死蟲式（13 分）＋ 伸展 5 分</td>
+                                <td class="py-3 px-3 text-right font-semibold text-lake-600">約 43 分鐘</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-3 font-medium text-slate-500">週五</td>
+                                <td class="py-3 px-3 text-slate-600">完全休息日（睡眠修復，銜接週末晨跑）</td>
+                                <td class="py-3 px-3 text-right text-slate-400">恢復</td>
+                            </tr>
+                            <tr class="bg-amber-50/40">
+                                <td class="py-3 px-3 font-bold text-ocean-900">週六／日 晨</td>
+                                <td class="py-3 px-3 text-slate-700">動態熱身 5–6 分 ＋ 戶外 Zone 2 晨跑（30–40 分）＋ 腿部靜態伸展（6–8 分）</td>
+                                <td class="py-3 px-3 text-right font-semibold text-amber-600">約 42–54 分鐘</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 強度量化與四週漸進 -->
+            <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 card-shadow">
+                    <div class="flex items-center gap-2.5 mb-3">
+                        <div class="w-8 h-8 rounded-lg bg-sky-50 text-lake-600 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-bold text-ocean-900">強度量化與四週漸進</h3>
+                    </div>
+                    <ul class="space-y-3 text-sm text-slate-600 leading-relaxed">
+                        <li class="flex items-start gap-2.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-lake-500 mt-2 shrink-0"></span>
+                            <span>統一以<strong class="text-ocean-900">手錶心率區間搭配 RPE（1–10）</strong>為準（穩態與晨跑守住微喘可講短句）。</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-lake-500 mt-2 shrink-0"></span>
+                            <span>前兩週適應動作與確認阻力段位；<strong class="text-ocean-900">第 3～4 週每次只調整一項變數</strong>，例如划船機多加 2～3 分鐘、風阻健身車由 8 組增至 10 組、推拉每組多 2 次或換較緊彈力帶，或是晨跑每週拉長 5 分鐘。</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- 練後補給與恢復 -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 card-shadow">
+                    <div class="flex items-center gap-2.5 mb-3">
+                        <div class="w-8 h-8 rounded-lg bg-mint-50 text-mint-600 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-bold text-ocean-900">練後補給與恢復（奶蛋素）</h3>
+                    </div>
+                    <ul class="space-y-3 text-sm text-slate-600 leading-relaxed">
+                        <li class="flex items-start gap-2.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-mint-500 mt-2 shrink-0"></span>
+                            <span>晚間健身房或週末晨跑後 <strong class="text-ocean-900">1 小時內</strong>，建議補充約 <strong class="text-ocean-900">15～25 克好消化的奶蛋素蛋白質</strong>搭配適量碳水：</span>
+                        </li>
+                    </ul>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
+                        <div class="bg-mint-50 text-ocean-900 rounded-xl p-2.5 text-center text-xs font-medium border border-mint-100">
+                            無糖豆漿＋茶葉蛋
+                        </div>
+                        <div class="bg-mint-50 text-ocean-900 rounded-xl p-2.5 text-center text-xs font-medium border border-mint-100">
+                            毛豆一小包＋全麥吐司
+                        </div>
+                        <div class="bg-mint-50 text-ocean-900 rounded-xl p-2.5 text-center text-xs font-medium border border-mint-100">
+                            希臘優格搭香蕉
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-3 leading-relaxed">
+                        維持每晚至少 6 小時睡眠。若週四風阻健身車間歇後容易精神亢奮，建議保留足夠收操降溫時間，避免緊貼就寢時段。
+                    </p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 浮動計時器啟動按鈕 -->
+    <button onclick="toggleTimerModal(true)" class="fixed bottom-5 right-5 z-40 bg-ocean-900 hover:bg-ocean-800 active:scale-95 text-white px-4 py-3.5 rounded-full shadow-xl flex items-center gap-2 font-semibold text-sm border border-white/10 transition no-print">
+        <svg class="w-5 h-5 text-mint-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <span id="fab-timer-text">運動計時器</span>
+    </button>
+
+    <!-- 內建運動計時器 Modal -->
+    <div id="timer-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl transform transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-ocean-900 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-mint-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    實用運動計時器
+                </h3>
+                <button onclick="toggleTimerModal(false)" class="p-2 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 計時器模式切換 -->
+            <div class="flex bg-slate-100 p-1 rounded-xl mb-5">
+                <button id="mode-rest-btn" onclick="setTimerMode('rest')" class="flex-1 py-2 text-xs font-bold rounded-lg bg-white text-ocean-900 shadow-sm transition">
+                    組間休息倒數
+                </button>
+                <button id="mode-hiit-btn" onclick="setTimerMode('hiit')" class="flex-1 py-2 text-xs font-bold rounded-lg text-slate-500 transition">
+                    風阻健身車 HIIT
+                </button>
+            </div>
+
+            <!-- 倒數顯示區 -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-center mb-5 relative overflow-hidden">
+                <div id="timer-phase-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 bg-slate-200 text-slate-700">
+                    準備開始
+                </div>
+                <div id="timer-display" class="text-5xl font-black text-ocean-900 tracking-tight font-mono my-1">
+                    00:45
+                </div>
+                <div id="timer-subtext" class="text-xs text-slate-500 mt-1">
+                    點選下方快捷秒數立即開始
+                </div>
+            </div>
+
+            <!-- 組間休息控制項 -->
+            <div id="rest-controls" class="grid grid-cols-3 gap-2 mb-4">
+                <button onclick="startRestTimer(30)" class="py-2.5 rounded-xl bg-mint-50 hover:bg-mint-100 text-mint-600 font-bold text-sm border border-mint-100 active:scale-95 transition">30 秒</button>
+                <button onclick="startRestTimer(45)" class="py-2.5 rounded-xl bg-mint-50 hover:bg-mint-100 text-mint-600 font-bold text-sm border border-mint-100 active:scale-95 transition">45 秒</button>
+                <button onclick="startRestTimer(60)" class="py-2.5 rounded-xl bg-mint-50 hover:bg-mint-100 text-mint-600 font-bold text-sm border border-mint-100 active:scale-95 transition">60 秒</button>
+            </div>
+
+            <!-- HIIT 間歇控制項 -->
+            <div id="hiit-controls" class="hidden mb-4">
+                <p class="text-xs text-slate-500 text-center mb-3">自動執行 <strong>8 組</strong>：「20 秒高輸出衝刺 ／ 40 秒慢速緩和」</p>
+                <button onclick="startHiitTimer()" class="w-full py-3 rounded-xl bg-lake-600 hover:bg-lake-500 text-white font-bold text-sm shadow active:scale-95 transition">
+                    開始 8 組 HIIT 自動循環
+                </button>
+            </div>
+
+            <!-- 暫停與重置 -->
+            <div class="flex gap-2">
+                <button id="timer-pause-btn" onclick="togglePauseTimer()" class="flex-1 py-2.5 rounded-xl bg-ocean-900 hover:bg-ocean-800 text-white font-semibold text-sm transition" disabled>
+                    暫停 / 繼續
+                </button>
+                <button onclick="resetTimer()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+                    歸零
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 重置確認 Modal (不使用 alert/confirm) -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white w-full max-w-xs rounded-2xl p-5 shadow-xl text-center">
+            <h4 class="text-base font-bold text-ocean-900 mb-2">重置本週勾選紀錄？</h4>
+            <p class="text-xs text-slate-500 mb-5">這將會清空所有訓練項目與組數的完成勾選，方便你開始新的一週。</p>
+            <div class="flex gap-2">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200">取消</button>
+                <button onclick="executeReset()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-500">確認重置</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 內嵌高品質 SVG 運動插畫庫 (永不破圖) ---
+        const SVG_ICONS = {
+            rowing: `<svg viewBox="0 0 120 90" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="90" rx="14" fill="#eefbf6"/>
+                <path d="M18 68H102" stroke="#1e3a4c" stroke-width="4" stroke-linecap="round"/>
+                <path d="M24 68L28 74M92 68L88 74" stroke="#1e3a4c" stroke-width="3" stroke-linecap="round"/>
+                <rect x="78" y="42" width="16" height="24" rx="5" fill="#1e3a4c"/>
+                <circle cx="86" cy="54" r="5" fill="#10b981"/>
+                <path d="M36 62H48V67H36Z" fill="#0ea5e9"/>
+                <circle cx="48" cy="30" r="6" fill="#1e3a4c"/>
+                <path d="M46 36L40 54L56 58L66 66" stroke="#1e3a4c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M46 41L64 46L78 46" stroke="#059669" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M68 46H82" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3 2"/>
+            </svg>`,
+            pushup: `<svg viewBox="0 0 120 90" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="90" rx="14" fill="#f0f9ff"/>
+                <path d="M16 68H104" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="84" cy="38" r="6" fill="#1e3a4c"/>
+                <path d="M26 65L54 50L78 42" stroke="#1e3a4c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M74 44L78 55L82 65" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M26 65L22 59" stroke="#1e3a4c" stroke-width="3.5" stroke-linecap="round"/>
+                <path d="M58 26L58 34M58 34L54 30M58 34L62 30" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`,
+            bandRow: `<svg viewBox="0 0 120 90" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="90" rx="14" fill="#eefbf6"/>
+                <path d="M20 72H100" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="68" cy="24" r="6" fill="#1e3a4c"/>
+                <path d="M64 30L50 48L44 70" stroke="#1e3a4c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M50 48L58 58L60 70" stroke="#1e3a4c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M60 36L46 44L62 52" stroke="#059669" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M46 70L62 52M60 70L62 52" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+            </svg>`,
+            airBike: `<svg viewBox="0 0 120 90" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="90" rx="14" fill="#f0f9ff"/>
+                <path d="M22 70H98" stroke="#1e3a4c" stroke-width="3.5" stroke-linecap="round"/>
+                <circle cx="80" cy="52" r="14" stroke="#0ea5e9" stroke-width="4" fill="#e0f2fe"/>
+                <circle cx="80" cy="52" r="4" fill="#1e3a4c"/>
+                <path d="M42 68L52 46H74L80 52" stroke="#1e3a4c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M44 46H58" stroke="#1e3a4c" stroke-width="4" stroke-linecap="round"/>
+                <path d="M74 46L66 24" stroke="#10b981" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="52" cy="24" r="5.5" fill="#1e3a4c"/>
+                <path d="M51 30L49 44L60 54L56 66" stroke="#1e3a4c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M52 34L66 29" stroke="#10b981" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>`,
+            gluteBridge: `<svg viewBox="0 0 120 90" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="90" rx="14" fill="#eefbf6"/>
+                <path d="M16 70H104" stroke="#10b981" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="28" cy="61" r="5.5" fill="#1e3a4c"/>
+                <path d="M33 63L58 46L76 54L80 68" stroke="#1e3a4c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M58 46L90 30" stroke="#0ea5e9" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M42 66H56" stroke="#1e3a4c" stroke-width="3" stroke-linecap="round"/>
+                <path d="M58 32V39M58 32L55 35M58 32L61 35" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`,
+            deadBug: `<svg viewBox="0 0 120 90" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="90" rx="14" fill="#f0f9ff"/>
+                <path d="M16 68H104" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="28" cy="59" r="5.5" fill="#1e3a4c"/>
+                <path d="M34 62H68" stroke="#1e3a4c" stroke-width="5" stroke-linecap="round"/>
+                <path d="M42 62L42 36" stroke="#1e3a4c" stroke-width="3.5" stroke-linecap="round"/>
+                <path d="M42 62L24 44" stroke="#10b981" stroke-width="3.5" stroke-linecap="round"/>
+                <path d="M68 62L68 42L82 42" stroke="#1e3a4c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M68 62L98 54" stroke="#10b981" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>`,
+            highKnee: `<svg viewBox="0 0 120 90" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="90" rx="14" fill="#fffbeb"/>
+                <path d="M22 74H98" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="60" cy="20" r="6" fill="#1e3a4c"/>
+                <path d="M60 26L58 46" stroke="#1e3a4c" stroke-width="5" stroke-linecap="round"/>
+                <path d="M58 46L52 72" stroke="#1e3a4c" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M58 46L76 44L74 60" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M59 32L44 38L42 28" stroke="#1e3a4c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M59 32L74 36L80 28" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`,
+            running: `<svg viewBox="0 0 120 90" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="90" rx="14" fill="#fffbeb"/>
+                <circle cx="96" cy="22" r="8" fill="#fbbf24" opacity="0.8"/>
+                <path d="M18 72H102" stroke="#d97706" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
+                <circle cx="68" cy="24" r="6" fill="#1e3a4c"/>
+                <path d="M64 30L54 48" stroke="#1e3a4c" stroke-width="5" stroke-linecap="round"/>
+                <path d="M54 48L72 54L68 70" stroke="#10b981" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M54 48L36 58L28 68" stroke="#1e3a4c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M62 34L44 36L40 46" stroke="#1e3a4c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M62 34L78 40L86 32" stroke="#0ea5e9" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`,
+            stretch: `<svg viewBox="0 0 120 90" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="90" rx="14" fill="#eefbf6"/>
+                <path d="M18 70H102" stroke="#10b981" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="48" cy="34" r="5.5" fill="#1e3a4c"/>
+                <path d="M46 40L44 66" stroke="#1e3a4c" stroke-width="5" stroke-linecap="round"/>
+                <path d="M44 66L86 66" stroke="#1e3a4c" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M48 44L68 50L82 60" stroke="#059669" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M38 66L50 56L54 66" stroke="#0ea5e9" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`
+        };
+
+        // --- 完整課表資料庫 (嚴格僅使用器材用途稱呼) ---
+        const PLAN_DATA = {
+            tue: {
+                title: "週二晚間 — 穩態與推拉（約 43 分鐘）",
+                flow: "熱身／健身腳踏車輕踩 4～5 分鐘 → 三項主訓練（約 33 分鐘）→ 伸展收操 5 分鐘。",
+                accent: "mint",
+                exercises: [
+                    {
+                        id: "tue-1",
+                        title: "划船機磁控划船",
+                        meta: "20 分鐘 ｜ Zone 2–3（RPE 6–7） ｜ 全身穩態有氧",
+                        icon: "rowing",
+                        sets: ["完成 20 分鐘划船"],
+                        focus: "扣緊踏板腳帶並將磁控阻力調至第 6～10 段，依「蹬腿、微後傾、拉桿至下胸」順序發力，回程反向「送手、前傾、屈膝」，將槳頻（SPM）穩定控制在每分鐘 22～26 槳。",
+                        tipTitle: "暖身與尖峰備案",
+                        tip: "建議入場先用健身腳踏車輕阻力踩踏 4～5 分鐘暖身；若划船機被佔用，改以橢圓機穩態滑步 20 分鐘（阻力第 6～10 段）替代。"
+                    },
+                    {
+                        id: "tue-2",
+                        title: "徒手伏地挺身",
+                        meta: "3 組 × 10～12 次 ｜ 組間休息 45～60 秒 ｜ 上肢推力",
+                        icon: "pushup",
+                        sets: ["第 1 組", "第 2 組", "第 3 組"],
+                        focus: "依當日體能選擇標準伏地挺身、膝蓋跪姿伏地挺身或撐桌子伏地挺身；收緊核心與臀部保持身體呈一直線，手肘斜向後約 45 度下放至胸口接近地面或桌面，再穩定推起。",
+                        tipTitle: "彈力帶進階",
+                        tip: "補足有氧機台缺乏的胸肩推力；當 3 組 12 次都覺得游刃有餘，可將彈力帶繞過上背並壓在掌心下增加阻力。"
+                    },
+                    {
+                        id: "tue-3",
+                        title: "彈力帶俯身划船",
+                        meta: "3 組 × 12～15 次 ｜ 組間休息 45 秒 ｜ 上背姿勢拉力",
+                        icon: "bandRow",
+                        sets: ["第 1 組", "第 2 組", "第 3 組"],
+                        focus: "雙腳與肩同寬踩穩彈力帶中段，微屈膝、髖部向後推並保持背部平直前傾；吐氣時帶動肩胛骨後收並將手肘拉向肋骨兩側，頂端停頓 1 秒感受上背收緊後再慢速回放。",
+                        tipTitle: "安全替代方案",
+                        tip: "若覺得下背容易痠，或現場有穩固柱體，可將彈力帶繞於柱體（與胸腹同高）改做站姿划船；每次使用前先確認帶體無小裂痕。"
+                    }
+                ]
+            },
+            thu: {
+                title: "週四晚間 — 間歇與臀腿（約 43 分鐘）",
+                flow: "動態熱身 5 分鐘 → 風阻健身車間歇 12 分鐘 → 橢圓機排酸降溫 8 分鐘 → 單腿臀橋與死蟲式（約 13 分鐘）→ 伸展收操 5 分鐘。",
+                accent: "lake",
+                exercises: [
+                    {
+                        id: "thu-1",
+                        title: "風阻健身車間歇",
+                        meta: "12 分鐘 ｜ Zone 4（RPE 8） ｜ 無衝擊 HIIT",
+                        icon: "airBike",
+                        sets: ["完成 8 組間歇", "橢圓機排酸 8 分鐘"],
+                        focus: "先以中低速踩踏推拉手把 2 分鐘適應節奏，接著執行 8 組「20 秒高輸出衝刺／40 秒慢速緩和」，最後降速 2 分鐘收操；漸進無段風阻出力越大越重，不傷關節卻能有效刺激心肺。",
+                        tipTitle: "降溫串接與尖峰備案",
+                        tip: "結束後建議緊接著踩橢圓機約 6～8 分鐘（前滑、反向各半）幫助排酸降溫；若風阻健身車使用中，改以划船機執行相同 20 秒快／40 秒慢間歇。"
+                    },
+                    {
+                        id: "thu-2",
+                        title: "單腿臀橋",
+                        meta: "3 組 × 每側 10～12 次 ｜ 組間休息 45 秒 ｜ 臀腿後側啟動",
+                        icon: "gluteBridge",
+                        sets: ["第 1 組", "第 2 組", "第 3 組"],
+                        focus: "仰臥於瑜珈墊上，支撐腳屈膝踩實、另一腿伸直抬高與大腿平行；以支撐腳腳跟向下推地，收緊臀肌將骨盆頂起至肩、髖、膝呈一直線，停留 1 秒後控制下放，維持左右骨盆水平。",
+                        tipTitle: "護膝關鍵",
+                        tip: "補強臀大肌與腿後側，減輕週末戶外晨跑落地時的膝蓋代償壓力；若腿後側易抽筋，可先改做雙腳臀橋 15 次適應。"
+                    },
+                    {
+                        id: "thu-3",
+                        title: "死蟲式核心訓練",
+                        meta: "3 組 × 每側 10 次 ｜ 組間休息 45 秒 ｜ 抗伸展核心",
+                        icon: "deadBug",
+                        sets: ["第 1 組", "第 2 組", "第 3 組"],
+                        focus: "仰臥於瑜珈墊上，雙手垂直朝上、雙膝與髖部呈 90 度抬起並將下背輕貼墊面；吐氣同步緩慢延伸對側手腳至接近地面不觸地，吸氣控制收回，全程避免下背拱起離地。",
+                        tipTitle: "側核心輪替",
+                        tip: "想兼顧抗側屈穩定，可與「側棒式（每側 30 秒）」隔週輪替，或在體力允許時改為死蟲式與側棒式各做 2 組。"
+                    }
+                ]
+            },
+            wknd: {
+                title: "週末晨間 — 戶外有氧慢跑（約 42–54 分鐘）",
+                flow: "動態高抬腿喚醒 5～6 分鐘 → 戶外 Zone 2 晨間慢跑 30～40 分鐘 → 跑後腿部靜態伸展 6～8 分鐘。",
+                accent: "amber",
+                exercises: [
+                    {
+                        id: "wknd-1",
+                        title: "動態高抬腿喚醒",
+                        meta: "5～6 分鐘 ｜ 輕度啟動 ｜ 跑前動態熱身",
+                        icon: "highKnee",
+                        sets: ["完成跑前熱身"],
+                        focus: "原地或行進間將單膝抬至約腰高並搭配對側手自然擺臂，左右交替輕盈踏步；先快走 2 分鐘，再搭配高抬腿、原地墊腳與前後擺腿各 30 秒，喚醒髖屈肌群與腳踝彈性後再起跑。",
+                        tipTitle: "晨間節奏",
+                        tip: "清晨剛起床關節較緊繃，先花足這 5 分鐘慢慢升溫，起跑後前 500 公尺配速再放慢約 10%～15% 較不易緊繃。"
+                    },
+                    {
+                        id: "wknd-2",
+                        title: "戶外 Zone 2 晨間慢跑",
+                        meta: "30～40 分鐘 ｜ Zone 2（RPE 5–6） ｜ 有氧底子",
+                        icon: "running",
+                        sets: ["完成戶外慢跑"],
+                        focus: "維持輕鬆可說短句的呼吸節奏，抬頭放鬆雙肩、保持小步快頻與柔和落地；利用手錶監控心率，若天氣較熱或睡眠偏少，寧可降速改採跑走穿插，以完成時間與穩定呼吸為優先。",
+                        tipTitle: "銜接彈性",
+                        tip: "建議優先排在週六或週日清晨，與週四晚間的風阻健身車間歇間隔至少 36 小時以上；出發前 15 分鐘先喝 200～300 毫升溫開水。"
+                    },
+                    {
+                        id: "wknd-3",
+                        title: "跑後腿部靜態伸展",
+                        meta: "6～8 分鐘 ｜ 每動作 15～30 秒 ｜ 放鬆修復",
+                        icon: "stretch",
+                        sets: ["完成跑後伸展"],
+                        focus: "慢走 2 分鐘降心率後，重點挑選後腿肌、小腿肚、髂腰肌、股四頭肌與臀大肌伸展（必要時加上內收肌、脛前肌與髂脛束），每個動作停留 15～30 秒、左右各做 2～3 回合，拉到微痠緊感即可。",
+                        tipTitle: "縮時版本",
+                        tip: "若趕著回家處理日常事務，最少優先守住小腿肚、後腿肌與髂腰肌這三個部位。"
+                    }
+                ]
+            }
+        };
+
+        const STORAGE_KEY = "gym_plan_rev2_checks_v1";
+        let checkedState = {};
+
+        // 載入 localStorage
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) checkedState = JSON.parse(raw);
+            } catch (e) {
+                checkedState = {};
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedState));
+            } catch (e) {}
+        }
+
+        // 渲染每個分頁的卡片
+        function renderDays() {
+            ["tue", "thu", "wknd"].forEach(dayKey => {
+                const data = PLAN_DATA[dayKey];
+                const container = document.getElementById(`tab-${dayKey}`);
+                let html = `
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm card-shadow">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <h2 class="text-lg font-bold text-ocean-900">${data.title}</h2>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 w-fit no-print" id="day-progress-${dayKey}">已完成 0%</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                            <strong class="text-ocean-900">建議流程：</strong>${data.flow}
+                        </p>
+                    </div>
+                `;
+
+                data.exercises.forEach((ex, idx) => {
+                    const setButtons = ex.sets.map((setLabel, sIdx) => {
+                        const key = `${ex.id}-s${sIdx}`;
+                        const isDone = !!checkedState[key];
+                        return `
+                            <button onclick="toggleCheck('${key}')" id="btn-${key}" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition active:scale-95 ${
+                                isDone
+                                    ? 'bg-mint-600 border-mint-600 text-white shadow-sm'
+                                    : 'bg-white border-slate-200 text-slate-600 hover:border-mint-500'
+                            }">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="${isDone ? 'M5 13l4 4L19 7' : 'M12 4v16m8-8H4'}"></path>
+                                </svg>
+                                ${setLabel}
+                            </button>
+                        `;
+                    }).join("");
+
+                    html += `
+                        <article class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden card-shadow transition" id="card-${ex.id}">
+                            <div class="p-4 sm:p-5">
+                                <div class="flex gap-4">
+                                    <!-- SVG 運動插畫 -->
+                                    <div class="w-24 h-[72px] sm:w-28 sm:h-[84px] shrink-0 rounded-xl overflow-hidden border border-slate-100">
+                                        ${SVG_ICONS[ex.icon]}
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <div>
+                                                <span class="text-[11px] font-bold text-mint-600 uppercase tracking-wider">項目 0${idx + 1}</span>
+                                                <h3 class="text-base sm:text-lg font-bold text-ocean-900 leading-snug">${ex.title}</h3>
+                                            </div>
+                                        </div>
+                                        <p class="text-xs text-slate-500 mt-1 leading-relaxed font-medium">${ex.meta}</p>
+                                    </div>
+                                </div>
+
+                                <!-- 勾選組數列 -->
+                                <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 no-print">
+                                    ${setButtons}
+                                </div>
+
+                                <!-- 展開／收合細節按鈕 -->
+                                <button onclick="toggleAccordion('${ex.id}')" class="mt-3 w-full flex items-center justify-between text-xs font-semibold text-lake-600 hover:text-ocean-900 py-1.5 no-print transition">
+                                    <span id="acc-label-${ex.id}">查看執行重點與尖峰備案</span>
+                                    <svg id="acc-arrow-${ex.id}" class="w-4 h-4 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <!-- 可展開細節內容 -->
+                            <div id="acc-${ex.id}" class="accordion-content hidden bg-slate-50 border-t border-slate-100 px-4 sm:px-5 py-4 space-y-3 text-sm">
+                                <div>
+                                    <h4 class="font-bold text-ocean-900 text-xs mb-1">執行重點</h4>
+                                    <p class="text-slate-600 leading-relaxed text-xs sm:text-sm">${ex.focus}</p>
+                                </div>
+                                <div class="bg-mint-50/70 border border-mint-100 rounded-xl p-3">
+                                    <h4 class="font-bold text-mint-600 text-xs mb-1">💡 ${ex.tipTitle}</h4>
+                                    <p class="text-slate-700 leading-relaxed text-xs sm:text-sm">${ex.tip}</p>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                });
+
+                container.innerHTML = html;
+            });
+            updateProgressUI();
+        }
+
+        // 切換勾選狀態
+        function toggleCheck(key) {
+            checkedState[key] = !checkedState[key];
+            saveState();
+            const btn = document.getElementById(`btn-${key}`);
+            if (btn) {
+                const isDone = checkedState[key];
+                btn.className = `flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition active:scale-95 ${
+                    isDone
+                        ? 'bg-mint-600 border-mint-600 text-white shadow-sm'
+                        : 'bg-white border-slate-200 text-slate-600 hover:border-mint-500'
+                }`;
+                const svg = btn.querySelector("path");
+                svg.setAttribute("d", isDone ? "M5 13l4 4L19 7" : "M12 4v16m8-8H4");
+            }
+            updateProgressUI();
+        }
+
+        // 更新所有進度條
+        function updateProgressUI() {
+            let totalAll = 0;
+            let doneAll = 0;
+
+            ["tue", "thu", "wknd"].forEach(dayKey => {
+                let dayTotal = 0;
+                let dayDone = 0;
+                PLAN_DATA[dayKey].exercises.forEach(ex => {
+                    ex.sets.forEach((_, sIdx) => {
+                        dayTotal++;
+                        totalAll++;
+                        if (checkedState[`${ex.id}-s${sIdx}`]) {
+                            dayDone++;
+                            doneAll++;
+                        }
+                    });
+                });
+                const pct = dayTotal ? Math.round((dayDone / dayTotal) * 100) : 0;
+                const badge = document.getElementById(`badge-${dayKey}`);
+                const dayProg = document.getElementById(`day-progress-${dayKey}`);
+                if (badge) badge.textContent = `${pct}% 完成`;
+                if (dayProg) dayProg.textContent = `已完成 ${pct}%`;
+            });
+
+            const overallPct = totalAll ? Math.round((doneAll / totalAll) * 100) : 0;
+            document.getElementById("overall-percent").textContent = `${overallPct}%`;
+            document.getElementById("overall-count").textContent = `已完成 ${doneAll} / ${totalAll} 項`;
+            document.getElementById("overall-bar").style.width = `${overallPct}%`;
+        }
+
+        // 切換分頁
+        function switchTab(tabId) {
+            document.querySelectorAll(".tab-panel").forEach(el => el.classList.add("hidden"));
+            document.getElementById(`tab-${tabId}`).classList.remove("hidden");
+
+            document.querySelectorAll(".tab-btn").forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.className = "tab-btn flex-1 min-w-[115px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex flex-col items-center justify-center bg-ocean-900 text-white shadow-sm";
+                } else {
+                    btn.className = "tab-btn flex-1 min-w-[115px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex flex-col items-center justify-center bg-slate-100 text-slate-600 hover:bg-slate-200";
+                }
+            });
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        // 展開／收合動作細節
+        function toggleAccordion(id) {
+            const content = document.getElementById(`acc-${id}`);
+            const arrow = document.getElementById(`acc-arrow-${id}`);
+            const label = document.getElementById(`acc-label-${id}`);
+            const isHidden = content.classList.contains("hidden");
+            if (isHidden) {
+                content.classList.remove("hidden");
+                arrow.classList.add("rotate-180");
+                label.textContent = "收合執行重點";
+            } else {
+                content.classList.add("hidden");
+                arrow.classList.remove("rotate-180");
+                label.textContent = "查看執行重點與尖峰備案";
+            }
+        }
+
+        // Toast 提示
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById("toast");
+            document.getElementById("toast-msg").textContent = msg;
+            el.classList.remove("hidden");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+        }
+
+        // 複製課表摘要文字 (使用相容性最佳的 execCommand)
+        function copySummary() {
+            const text = `【公共健身房健身規劃書 Rev 2】
+一週 2 次健身房晚間（週二、週四）＋ 1 次週末戶外晨跑（自備瑜珈墊、彈力帶）
+
+▶ 週二晚：穩態與推拉（約 43 分鐘）
+• 熱身：健身腳踏車輕踩 4–5 分鐘
+• 划船機磁控划船：20 分鐘（Zone 2–3）
+• 徒手伏地挺身：3 組 × 10–12 次（休 45–60 秒）
+• 彈力帶俯身划船：3 組 × 12–15 次（休 45 秒）
+
+▶ 週四晚：間歇與臀腿（約 43 分鐘）
+• 風阻健身車間歇：12 分鐘（8 組：20 秒衝刺／40 秒緩和）
+• 橢圓機排酸降溫：8 分鐘（前滑、反向各半）
+• 單腿臀橋：3 組 × 每側 10–12 次
+• 死蟲式核心：3 組 × 每側 10 次
+
+▶ 週末晨：戶外有氧慢跑（約 42–54 分鐘）
+• 動態高抬腿喚醒：5–6 分鐘
+• 戶外 Zone 2 晨跑：30–40 分鐘
+• 跑後腿部靜態伸展：6–8 分鐘
+
+💡 練後補給（奶蛋素）：1 小時內補充 15–25g 蛋白質（無糖豆漿＋茶葉蛋／毛豆＋全麥吐司／希臘優格搭香蕉）。`;
+
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand("copy");
+                showToast("已複製課表摘要！可直接貼到 LINE 分享");
+            } catch (e) {
+                showToast("複製失敗，請手動選取文字複製");
+            }
+            document.body.removeChild(ta);
+        }
+
+        // 重置 Modal 控制
+        function confirmReset() {
+            document.getElementById("reset-modal").classList.remove("hidden");
+        }
+        function closeResetModal() {
+            document.getElementById("reset-modal").classList.add("hidden");
+        }
+        function executeReset() {
+            checkedState = {};
+            saveState();
+            renderDays();
+            closeResetModal();
+            showToast("已重置本週勾選紀錄");
+        }
+
+        // --- 內建運動計時器邏輯 ---
+        let timerInterval = null;
+        let timerRemaining = 45;
+        let timerPaused = false;
+        let timerMode = "rest"; // 'rest' | 'hiit'
+        let hiitRound = 1;
+        let hiitPhase = "sprint"; // 'sprint' | 'recover'
+
+        function toggleTimerModal(show) {
+            const modal = document.getElementById("timer-modal");
+            if (show) modal.classList.remove("hidden");
+            else modal.classList.add("hidden");
+        }
+
+        function setTimerMode(mode) {
+            resetTimer();
+            timerMode = mode;
+            const restBtn = document.getElementById("mode-rest-btn");
+            const hiitBtn = document.getElementById("mode-hiit-btn");
+            const restCtrls = document.getElementById("rest-controls");
+            const hiitCtrls = document.getElementById("hiit-controls");
+
+            if (mode === "rest") {
+                restBtn.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-white text-ocean-900 shadow-sm transition";
+                hiitBtn.className = "flex-1 py-2 text-xs font-bold rounded-lg text-slate-500 transition";
+                restCtrls.classList.remove("hidden");
+                hiitCtrls.classList.add("hidden");
+                updateTimerUI(45, "準備開始", "bg-slate-200 text-slate-700", "點選下方快捷秒數立即開始");
+            } else {
+                hiitBtn.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-white text-ocean-900 shadow-sm transition";
+                restBtn.className = "flex-1 py-2 text-xs font-bold rounded-lg text-slate-500 transition";
+                hiitCtrls.classList.remove("hidden");
+                restCtrls.classList.add("hidden");
+                updateTimerUI(20, "HIIT 待命", "bg-sky-100 text-lake-600", "8 組：20 秒衝刺／40 秒緩和");
+            }
+        }
+
+        function formatTime(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, "0");
+            const s = String(sec % 60).padStart(2, "0");
+            return `${m}:${s}`;
+        }
+
+        function updateTimerUI(sec, badgeText, badgeClass, subText) {
+            document.getElementById("timer-display").textContent = formatTime(sec);
+            document.getElementById("fab-timer-text").textContent = timerInterval ? formatTime(sec) : "運動計時器";
+            const badge = document.getElementById("timer-phase-badge");
+            badge.textContent = badgeText;
+            badge.className = `inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 ${badgeClass}`;
+            document.getElementById("timer-subtext").textContent = subText;
+        }
+
+        function startRestTimer(seconds) {
+            clearInterval(timerInterval);
+            timerMode = "rest";
+            timerPaused = false;
+            timerRemaining = seconds;
+            document.getElementById("timer-pause-btn").disabled = false;
+            updateTimerUI(timerRemaining, "組間休息中", "bg-mint-100 text-mint-600", `倒數 ${seconds} 秒`);
+
+            timerInterval = setInterval(() => {
+                if (timerPaused) return;
+                timerRemaining--;
+                if (timerRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    document.getElementById("timer-pause-btn").disabled = true;
+                    updateTimerUI(0, "休息結束！", "bg-ocean-900 text-white", "可以開始下一組訓練了");
+                    showToast("組間休息結束！");
+                } else {
+                    updateTimerUI(timerRemaining, "組間休息中", "bg-mint-100 text-mint-600", "放鬆呼吸調整狀態");
+                }
+            }, 1000);
+        }
+
+        function startHiitTimer() {
+            clearInterval(timerInterval);
+            timerMode = "hiit";
+            timerPaused = false;
+            hiitRound = 1;
+            hiitPhase = "sprint";
+            timerRemaining = 20;
+            document.getElementById("timer-pause-btn").disabled = false;
+            renderHiitState();
+
+            timerInterval = setInterval(() => {
+                if (timerPaused) return;
+                timerRemaining--;
+                if (timerRemaining <= 0) {
+                    if (hiitPhase === "sprint") {
+                        hiitPhase = "recover";
+                        timerRemaining = 40;
+                    } else {
+                        if (hiitRound >= 8) {
+                            clearInterval(timerInterval);
+                            timerInterval = null;
+                            document.getElementById("timer-pause-btn").disabled = true;
+                            updateTimerUI(0, "8 組全部完成！", "bg-mint-600 text-white", "請銜接橢圓機排酸降溫 8 分鐘");
+                            showToast("恭喜完成 8 組風阻健身車 HIIT！");
+                            return;
+                        }
+                        hiitRound++;
+                        hiitPhase = "sprint";
+                        timerRemaining = 20;
+                    }
+                }
+                renderHiitState();
+            }, 1000);
+        }
+
+        function renderHiitState() {
+            if (hiitPhase === "sprint") {
+                updateTimerUI(timerRemaining, `第 ${hiitRound}/8 組：高輸出衝刺`, "bg-rose-100 text-rose-600 animate-pulse-soft", "全力推拉手把與踏板！");
+            } else {
+                updateTimerUI(timerRemaining, `第 ${hiitRound}/8 組：慢速緩和`, "bg-sky-100 text-lake-600", "放慢速度穩定呼吸");
+            }
+        }
+
+        function togglePauseTimer() {
+            if (!timerInterval) return;
+            timerPaused = !timerPaused;
+            showToast(timerPaused ? "計時已暫停" : "計時繼續");
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerPaused = false;
+            document.getElementById("timer-pause-btn").disabled = true;
+            document.getElementById("fab-timer-text").textContent = "運動計時器";
+            if (timerMode === "rest") {
+                updateTimerUI(45, "準備開始", "bg-slate-200 text-slate-700", "點選下方快捷秒數立即開始");
+            } else {
+                updateTimerUI(20, "HIIT 待命", "bg-sky-100 text-lake-600", "8 組：20 秒衝刺／40 秒緩和");
+            }
+        }
+
+        // 初始化
+        window.onload = function () {
+            loadState();
+            renderDays();
+        };
+    </script>
+</body>
+</html>
